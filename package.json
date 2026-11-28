@@ -1,6 +1,6 @@
 {
   "name": "desbloqueo-prensa",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "private": true,
   "description": "Extensión de Chrome que muestra los artículos completos de EL ESPAÑOL sin el muro de pago.",
   "scripts": {

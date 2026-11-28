@@ -44,6 +44,10 @@
     .find(([host]) => HOST === host || HOST.endsWith(`.${host}`))?.[1];
   if (!RULE) return;
 
+  /** Contenedor del cuerpo: el del host o, si no existe, el artículo. */
+  const bodyOf = () => document.querySelector(RULE) ||
+    document.querySelector('article') || document.querySelector('main');
+
   let enabled = false;
   let observedBody = null;
   let documentObserver = null;
@@ -147,7 +151,7 @@
   const unlock = () => {
     if (!enabled || !document.body) return;
 
-    const body = document.querySelector(RULE);
+    const body = bodyOf();
     if (!body) {
       reportIdle();
       return;
@@ -211,7 +215,7 @@
   };
 
   const watchBody = () => {
-    const body = document.querySelector(RULE);
+    const body = bodyOf();
     if (body && body === observedBody) return;
 
     if (body) {
@@ -332,7 +336,7 @@
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type !== 'status') return;
-    const body = document.querySelector(RULE);
+    const body = bodyOf();
     sendResponse({
       enabled,
       host: HOST,

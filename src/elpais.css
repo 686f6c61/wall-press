@@ -2,7 +2,9 @@
  * Refuerzos visuales del desbloqueo en El País.
  */
 
-html[data-ee-unlocker='on'] [data-ee-hidden='1'] {
+html[data-ee-unlocker='on'] .tp-container-inner,
+html[data-ee-unlocker='on'] .subscribeHideForDisplay,
+[data-ee-hidden='1'] {
   display: none !important;
 }
 

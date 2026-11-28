@@ -2,8 +2,18 @@
  * Refuerzos visuales del desbloqueo en El Mundo.
  */
 
-/* Cajas de suscripción, banda lateral y modales del muro. */
+/* Fragmentos y párrafos que el muro de opinión oculta. */
+html[data-ee-unlocker='on'] article p .hidden-content,
+html[data-ee-unlocker='on'] article p.hidden-content,
+html[data-ee-unlocker='on'] article p[hidden] {
+  display: inline !important;
+  height: auto !important;
+}
+
+/* Cajas de suscripción, banda lateral y modales. */
 html[data-ee-unlocker='on'] #banda_suscripcion,
+html[data-ee-unlocker='on'] .tp-container-inner,
+html[data-ee-unlocker='on'] .subscribeHideForDisplay,
 [data-ee-hidden='1'] {
   display: none !important;
   height: 0 !important;

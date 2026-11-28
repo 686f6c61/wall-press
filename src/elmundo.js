@@ -486,7 +486,7 @@
       paywall: paywallSeen,
       source: document.documentElement.dataset.eeAmp ? 'amp'
         : document.documentElement.dataset.eeJson ? 'json' : null,
-      paragraphs: document.querySelectorAll('.ue-article__body p, .ue-c-article__body p').length,
+      paragraphs: document.querySelectorAll('article p').length,
     });
   });
 

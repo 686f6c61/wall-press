@@ -8,6 +8,8 @@
 /* Oferta incrustada y modales de suscripción. */
 html[data-ee-unlocker='on'] .full-suscriptor-container,
 html[data-ee-unlocker='on'] .modal-upsell,
+html[data-ee-unlocker='on'] .tp-container-inner,
+html[data-ee-unlocker='on'] .subscribeHideForDisplay,
 [data-ee-hidden='1'] {
   display: none !important;
   height: 0 !important;

@@ -1,0 +1,376 @@
+/**
+ * Desbloqueo del muro de pago de EL ESPAÑOL y cabeceras del grupo.
+ *
+ * Cómo funciona el muro (comprobado en noviembre de 2026): el servidor entrega
+ * el artículo completo dentro de `.content-not-granted-paywall`, pero el CSS
+ * oculta todo lo que sigue a `.full-suscriptor-container` mientras el atributo
+ * `data-user-access` del nodo `.Story` valga `false`. El muro es, por tanto,
+ * puramente de presentación: basta con poner ese atributo en `true` para que
+ * las reglas del propio sitio muestren el texto y escondan la oferta.
+ *
+ * Este script:
+ *  1. Fuerza `data-user-access="true"` lo antes posible y lo restaura si el
+ *     sitio lo revierte.
+ *  2. Retira bloqueos de scroll y desenfoques residuales.
+ *  3. Cierra los modales de suscripción que el sitio abre automáticamente.
+ *  4. Avisa al service worker para el contador y el distintivo.
+ *
+ * No se toca la cookie de suscripción ni se piden datos: el desbloqueo es
+ * local y desaparece al desactivar la extensión.
+ */
+(() => {
+  'use strict';
+
+  // En iframes de anuncios no hay artículo; el trabajo solo tiene sentido arriba.
+  if (window.top !== window) return;
+
+  const HOST = location.hostname.replace(/^www\./, '');
+  const DISABLED_KEY = 'disabledHosts';
+
+  /** Ventana durante la que se cierran solos los modales que abre el sitio. */
+  const AUTO_DISMISS_MS = 8000;
+
+  /** Tiempo máximo de espera del artículo en páginas que no lo tienen. */
+  const WATCH_TIMEOUT_MS = 30000;
+
+  let enabled = false;
+  let autoDismissUntil = 0;
+  let storyWatched = null;
+  let documentObserver = null;
+  let storyObserver = null;
+  let pendingFrame = 0;
+  let lastHref = navKey();
+  let lastIdleHref = '';
+  let paywallSeen = false;
+  let loginOpen = false;
+
+  /** Clave de navegación sin el hash: un salto de ancla no cambia de página. */
+  function navKey() {
+    return location.pathname + location.search;
+  }
+
+  /**
+   * Indica si un elemento se está pintando de verdad.
+   * @param {Element} el
+   * @returns {boolean}
+   */
+  const isVisible = (el) => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.display !== 'none' && style.visibility !== 'hidden' &&
+      Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0;
+  };
+
+  /** Indica si queda algún modal de pago a la vista. */
+  const paywallModalVisible = () =>
+    [...document.querySelectorAll('.tp-modal, .modal-upsell, [class*="paywall-modal"]')]
+      .some((el) => !el.hasAttribute('data-ee-hidden') && isVisible(el));
+
+  /**
+   * Muestra el artículo completo.
+   *
+   * Se limita a alinear el DOM con el estado de un suscriptor. El CSS del
+   * propio medio se encarga del resto, de modo que el diseño, las imágenes y
+   * los componentes incrustados conservan su aspecto original.
+   */
+  const unlock = () => {
+    if (!enabled || !document.body) return;
+
+    const story = document.querySelector('.Story');
+    if (!story && !document.querySelector('.content-not-granted-paywall')) {
+      reportIdle();
+      return;
+    }
+
+    // Solo se avisa y se cuenta cuando el artículo llegaba con muro. Se mira
+    // antes de tocar el atributo: el bloque de muro es la señal fiable; la
+    // simple ausencia de `data-user-access` también se da en artículos gratis.
+    if (story && (story.getAttribute('data-user-access') === 'false' ||
+      document.querySelector('.content-not-granted-paywall'))) {
+      paywallSeen = true;
+    }
+
+    if (story && story.getAttribute('data-user-access') !== 'true') {
+      story.setAttribute('data-user-access', 'true');
+    }
+
+    document.documentElement.dataset.eeUnlocker = 'on';
+
+    // Refuerzo por si el atributo no llega a aplicarse (variantes del grupo).
+    // Con el acceso abierto no se vuelve a ocultar el modal que lo contiene.
+    document.querySelectorAll('.full-suscriptor-container').forEach((el) => {
+      el.setAttribute('data-ee-hidden', '1');
+    });
+    if (!loginOpen) {
+      document.querySelectorAll('.modal-upsell').forEach((el) => {
+        el.setAttribute('data-ee-hidden', '1');
+      });
+    }
+
+    // Solo se tocan los nodos que traen desenfoque o recorte en línea.
+    document.querySelectorAll(
+      '.article-body__content[style], .article-body__content [style*="filter"], ' +
+      '.article-body__content [style*="max-height"]'
+    ).forEach((el) => {
+      if (el.style.filter) el.style.filter = 'none';
+      if (el.style.maxHeight) el.style.maxHeight = 'none';
+    });
+
+    if (paywallModalVisible()) clearScrollLock();
+    dismissPaywallModals();
+    reportUnlock();
+  };
+
+  /** Agenda una única pasada de desbloqueo por fotograma. */
+  const scheduleUnlock = () => {
+    if (pendingFrame) return;
+    pendingFrame = requestAnimationFrame(() => {
+      pendingFrame = 0;
+      unlock();
+    });
+  };
+
+  /**
+   * Devuelve el scroll a la página mientras no haya un modal legítimo delante.
+   * Solo actúa sobre estilos inline para no pisar el diseño del medio.
+   */
+  const clearScrollLock = () => {
+    if (paywallModalVisible()) return;
+    for (const el of [document.documentElement, document.body]) {
+      if (!el) continue;
+      if (el.style.overflow.includes('hidden')) el.style.overflow = '';
+      if (el.style.position === 'fixed') el.style.position = '';
+    }
+    for (const cls of ['tp-modal-open', 'modal-open', 'no-scroll']) {
+      document.body?.classList.remove(cls);
+      document.documentElement.classList.remove(cls);
+    }
+  };
+
+  /**
+   * Cierra los modales de suscripción automáticos.
+   *
+   * Se distinguen de los de acceso por su contenido (oferta, precio, iframe de
+   * pago). Solo se cierran durante los primeros segundos de vida de la página
+   * para no interferir si la persona abre el formulario de acceso a propósito.
+   */
+  const dismissPaywallModals = () => {
+    if (loginOpen || Date.now() > autoDismissUntil) return;
+
+    const candidates = document.querySelectorAll(
+      '.modal-upsell, .tp-modal, [class*="paywall-modal"], [id*="paywall-modal"]'
+    );
+
+    for (const modal of candidates) {
+      if (modal.hasAttribute('data-ee-hidden') || !isVisible(modal)) continue;
+
+      const text = modal.textContent || '';
+      const looksLikeOffer = /suscr[ií]b|premium|oferta|6,99|eur|€/i.test(text) ||
+        Boolean(modal.querySelector('iframe[src*="offer"], iframe[src*="tinypass"], iframe[src*="checkout"]'));
+      if (!looksLikeOffer) continue;
+
+      // Se prefiere el botón real de cierre; el atributo es el último recurso.
+      const close = modal.querySelector(
+        'button.tp-close, .tp-close, .modal-upsell__close, ' +
+        'button[aria-label*="cerrar" i], [role="button"][aria-label*="cerrar" i]'
+      );
+      if (close instanceof HTMLElement && isVisible(close)) close.click();
+
+      requestAnimationFrame(() => {
+        if (!isVisible(modal)) return;
+        modal.setAttribute('data-ee-hidden', '1');
+        clearScrollLock();
+      });
+    }
+  };
+
+  /**
+   * Al pulsar un control de acceso se destapan los modales reutilizados.
+   *
+   * Piano reaprovecha el mismo nodo para la oferta y para el login. Sin esto,
+   * la marca de ocultación dejaría el formulario invisible hasta recargar.
+   * @param {MouseEvent} event
+   */
+  const revealLoginControls = (event) => {
+    if (Date.now() < autoDismissUntil) return;
+
+    const control = event.target instanceof Element
+      ? event.target.closest('a, button, [class*="login"], [role="button"]')
+      : null;
+    if (!control) return;
+
+    const hint = [control.textContent, control.id, control.className,
+      control.dataset.type, control.dataset.subtype, control.getAttribute('aria-label'),
+      control.getAttribute('href')].join(' ');
+    if (!/login|iniciar|acces|entrar|suscr|cuenta/i.test(hint)) return;
+
+    loginOpen = true;
+    document.querySelectorAll(
+      '.tp-modal[data-ee-hidden], .modal-upsell[data-ee-hidden], [class*="paywall-modal"][data-ee-hidden]'
+    ).forEach((el) => el.removeAttribute('data-ee-hidden'));
+  };
+
+  /** Vigila la aparición de modales durante la ventana de cierre automático. */
+  const watchModals = () => {
+    if (!document.body) return;
+    const observer = new MutationObserver(dismissPaywallModals);
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.setTimeout(() => observer.disconnect(), AUTO_DISMISS_MS + 1000);
+  };
+
+  /**
+   * Vigila el nodo del artículo, que puede llegar después (document_start) o
+   * cambiar de estado si el propio medio reevalúa el acceso.
+   */
+  const watchStory = () => {
+    const story = document.querySelector('.Story');
+    if (story && story === storyWatched) return;
+
+    if (story) {
+      storyWatched = story;
+      documentObserver?.disconnect();
+      documentObserver = null;
+      storyObserver?.disconnect();
+      storyObserver = new MutationObserver((mutations) => {
+        if (mutations.some((m) => m.attributeName === 'data-user-access')) scheduleUnlock();
+      });
+      storyObserver.observe(story, { attributes: true, attributeFilter: ['data-user-access'] });
+      scheduleUnlock();
+      return;
+    }
+
+    // Todavía no hay artículo: se espera un tiempo acotado a que el parser lo
+    // inserte, para no dejar un observer vivo en portadas y secciones.
+    if (!documentObserver) {
+      documentObserver = new MutationObserver(scheduleUnlock);
+      documentObserver.observe(document.documentElement, { childList: true, subtree: true });
+      window.setTimeout(() => {
+        documentObserver?.disconnect();
+        documentObserver = null;
+      }, WATCH_TIMEOUT_MS);
+    }
+  };
+
+  /** Detecta navegación interna (Marfeel cambia el contenido sin recargar). */
+  const watchNavigation = () => {
+    window.setInterval(() => {
+      const current = navKey();
+      const detached = storyWatched !== null && !storyWatched.isConnected;
+      if (current === lastHref && !detached) return;
+
+      lastHref = current;
+      autoDismissUntil = Date.now() + AUTO_DISMISS_MS;
+      storyWatched = null;
+      paywallSeen = false;
+      loginOpen = false;
+      lastIdleHref = '';
+      watchStory();
+      scheduleUnlock();
+    }, 1000);
+  };
+
+  /** Muestra un aviso efímero de que el artículo se ha abierto. */
+  const showToast = () => {
+    if (document.visibilityState !== 'visible' || document.getElementById('ee-unlocker-toast')) return;
+
+    const toast = document.createElement('div');
+    toast.id = 'ee-unlocker-toast';
+    toast.setAttribute('role', 'status');
+    document.documentElement.appendChild(toast);
+
+    // El contenido se añade después de insertar el nodo para que la región
+    // viva se anuncie en los lectores de pantalla.
+    requestAnimationFrame(() => {
+      toast.textContent = 'Artículo desbloqueado';
+    });
+    window.setTimeout(() => toast.remove(), 2800);
+  };
+
+  /** Avisa de que la página no tiene artículo para apagar el distintivo. */
+  const reportIdle = () => {
+    if (lastIdleHref === navKey()) return;
+    lastIdleHref = navKey();
+    chrome.runtime.sendMessage({ type: 'idle' }).catch(() => {});
+  };
+
+  /** Suma el artículo al contador una sola vez por URL. */
+  const reportUnlock = async () => {
+    if (!paywallSeen) return;
+    const story = document.querySelector('.Story');
+    if (!story || story.dataset.eeCounted === '1') return;
+    story.dataset.eeCounted = '1';
+
+    try {
+      await chrome.runtime.sendMessage({
+        type: 'unlocked',
+        host: HOST,
+        url: location.href.split('#')[0],
+      });
+      showToast();
+    } catch {
+      // Si el mensaje no llega, se permite reintentar en la siguiente pasada.
+      delete story.dataset.eeCounted;
+    }
+  };
+
+  /** Punto de entrada: comprueba el toggle del sitio y arranca la vigilancia. */
+  const start = async () => {
+    const stored = await chrome.storage.local.get(DISABLED_KEY);
+    const disabled = Array.isArray(stored[DISABLED_KEY]) ? stored[DISABLED_KEY] : [];
+    if (disabled.includes(HOST)) return;
+
+    enabled = true;
+    autoDismissUntil = Date.now() + AUTO_DISMISS_MS;
+    document.documentElement.dataset.eeUnlocker = 'on';
+
+    watchStory();
+    unlock();
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        watchModals();
+        scheduleUnlock();
+      }, { once: true });
+    } else {
+      watchModals();
+    }
+
+    document.addEventListener('click', revealLoginControls, true);
+    window.addEventListener('load', scheduleUnlock);
+    window.addEventListener('pageshow', scheduleUnlock);
+    watchNavigation();
+
+    try {
+      await chrome.runtime.sendMessage({ type: 'active', host: HOST });
+    } catch {
+      /* Sin service worker no hay distintivo, pero el desbloqueo sigue. */
+    }
+  };
+
+  // Respuesta al popup para pintar el estado real de la pestaña.
+  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (message?.type !== 'status') return;
+    sendResponse({
+      enabled,
+      host: HOST,
+      article: Boolean(document.querySelector('.Story')),
+      paywall: paywallSeen,
+      source: document.documentElement.dataset.eeAmp ? 'amp'
+        : document.documentElement.dataset.eeJson ? 'json' : null,
+      paragraphs: document.querySelectorAll('.article-body__content p.paragraph').length,
+    });
+  });
+
+  start().catch(() => {
+    // Ante un fallo de almacenamiento se desbloquea igualmente y se mantiene
+    // el resto de la vigilancia.
+    enabled = true;
+    autoDismissUntil = Date.now() + AUTO_DISMISS_MS;
+    document.documentElement.dataset.eeUnlocker = 'on';
+    watchStory();
+    watchModals();
+    watchNavigation();
+    document.addEventListener('click', revealLoginControls, true);
+    unlock();
+  });
+})();

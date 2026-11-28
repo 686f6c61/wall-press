@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desbloqueo de prensa</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="head">
+    <img class="head__icon" src="../icons/icon48.png" alt="" width="36" height="36">
+    <div class="head__txt">
+      <h1 class="head__title">Desbloqueo de prensa</h1>
+      <p class="head__version" id="version"></p>
+    </div>
+    <button type="button" class="icon-btn" id="howto" aria-label="Cómo funciona" title="Cómo funciona">?</button>
+  </header>
+
+  <main id="view-main">
+    <section class="card">
+      <div class="card__top">
+        <p class="card__name" id="site">Comprobando…</p>
+        <span class="pill" id="state" aria-live="polite">—</span>
+      </div>
+      <p class="card__host" id="host"></p>
+      <p class="card__detail" id="detail" hidden></p>
+
+      <label class="switch" id="switchRow" hidden>
+        <input type="checkbox" id="toggle">
+        <span class="switch__track"><span class="switch__thumb"></span></span>
+        <span class="switch__text">Desbloquear en este sitio</span>
+      </label>
+
+      <div class="actions" id="actions" hidden>
+        <button class="btn btn--primary" id="reload" type="button">Recargar</button>
+        <button class="btn" id="openSites" type="button">Ver medios</button>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Contador de artículos">
+      <div class="stats__cell">
+        <span class="stats__value" id="today">0</span>
+        <span class="stats__label">hoy</span>
+      </div>
+      <div class="stats__cell">
+        <span class="stats__value" id="total">0</span>
+        <span class="stats__label">total</span>
+      </div>
+      <button class="link" id="reset" type="button">Reiniciar</button>
+    </section>
+
+    <div class="confirm" id="resetConfirm" hidden>
+      <span>¿Borrar el contador?</span>
+      <button class="link link--strong" id="resetYes" type="button">Sí</button>
+      <button class="link" id="resetNo" type="button">No</button>
+    </div>
+
+    <p class="foot">Sin cuenta ni telemetría. El texto sigue siendo de cada medio.</p>
+  </main>
+
+  <section id="view-sites" hidden>
+    <div class="subhead">
+      <button type="button" class="icon-btn" id="back" aria-label="Volver">‹</button>
+      <h2 class="subhead__title">Medios cubiertos</h2>
+      <span class="subhead__count" id="siteCount"></span>
+    </div>
+    <div class="search">
+      <input type="search" id="search" placeholder="Buscar medio o dominio…" aria-label="Buscar medio" autocomplete="off">
+    </div>
+    <div id="siteGroups" class="groups"></div>
+    <div class="foot foot--inside">
+      <span class="dot dot--wall"></span> con muro
+      <span class="dot dot--open"></span> abierto
+    </div>
+  </section>
+
+  <section id="view-how" hidden class="how">
+    <div class="subhead">
+      <button type="button" class="icon-btn" id="backHow" aria-label="Volver">‹</button>
+      <h2 class="subhead__title">Cómo funciona</h2>
+    </div>
+    <p>La extensión muestra el texto que la página ya ha descargado. No pide cuenta ni falsifica cookies.</p>
+    <p>En los medios con muro usa el HTML completo, la versión AMP o el JSON-LD del propio medio. Después oculta la caja de suscripción.</p>
+    <p>En los medios abiertos no toca nada; solo mantiene el interruptor por si quieres desactivarla en ese dominio.</p>
+    <p class="how__note">Si un artículo sigue cortado, copia el informe y adjúntalo en la incidencia.</p>
+    <button class="btn" id="copyReport" type="button">Copiar informe</button>
+    <p class="how__ok" id="copyOk" hidden>Copiado.</p>
+  </section>
+
+  <div class="undo" id="undo" hidden>
+    <span id="undoText"></span>
+    <button type="button" class="link link--strong" id="undoBtn">Deshacer</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

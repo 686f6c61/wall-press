@@ -1,0 +1,31 @@
+{
+  "name": "desbloqueo-prensa",
+  "version": "1.7.0",
+  "private": true,
+  "description": "Extensión de Chrome que muestra los artículos completos de EL ESPAÑOL sin el muro de pago.",
+  "scripts": {
+    "verify": "node tools/verify.js",
+    "edge": "node tools/edge.js",
+    "inspect": "node tools/inspect.js",
+    "icons": "node tools/make-icons.js",
+    "setup-browser": "npx --yes @puppeteer/browsers install chrome --path \"$PWD/.browsers\"",
+    "pack": "node tools/pack-anon.js",
+    "verify-elmundo": "node tools/verify-elmundo.js",
+    "detect-elmundo": "node tools/detect-elmundo.js",
+    "verify-elconfidencial": "node tools/verify-elconfidencial.js",
+    "verify-generic": "node tools/verify-generic.js",
+    "verify-elpais": "node tools/verify-elpais.js",
+    "verify-economia": "node tools/verify-economia.js",
+    "verify-vocento": "node tools/verify-vocento.js",
+    "verify-lavanguardia": "node tools/verify-lavanguardia.js",
+    "verify-elperiodico": "node tools/verify-elperiodico.js",
+    "verify-lanuevaespana": "node tools/verify-lanuevaespana.js",
+    "verify-vogue": "node tools/verify-vogue.js",
+    "verify-hola": "node tools/verify-hola.js",
+    "verify-natgeo": "node tools/verify-natgeo.js",
+    "verify-scroll": "node tools/verify-scroll.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

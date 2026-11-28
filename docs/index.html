@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desbloqueo de prensa · lee la noticia entera en Chrome</title>
+<meta name="description" content="Extensión para Chrome que termina los artículos que el muro de pago deja a medias. 64 diarios, sin cuenta y sin telemetría.">
+<meta name="robots" content="index, follow">
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink:#191a1e; --muted:#5c5d66; --line:#e3dfe6; --brand:#4b1f5c; --brand-2:#7a3b91;
+    --bg:#fff; --soft:#f8f5fa; --ok:#1f7a3f; --ok-soft:#e3f4e8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#f2eff5; --muted:#b6b3bd; --line:#3a3341; --brand:#c79ad8; --brand-2:#9a6bb0;
+            --bg:#141117; --soft:#1e1924; --ok:#6fd68f; --ok-soft:#173322; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  a { color: var(--brand); }
+  .wrap { width:min(68rem, 100% - 2.4rem); margin-inline:auto; }
+  .nav { position:sticky; top:0; z-index:10; backdrop-filter:blur(10px); background:color-mix(in srgb, var(--bg) 82%, transparent); border-bottom:1px solid var(--line); }
+  .nav__in { display:flex; align-items:center; gap:.7rem; padding:.7rem 0; }
+  .nav__icon { width:28px; height:28px; border-radius:7px; }
+  .nav__name { font-weight:700; letter-spacing:-.01em; }
+  .nav__cta { margin-left:auto; padding:.45rem .8rem; border-radius:7px; background:var(--brand); color:var(--bg); text-decoration:none; font-weight:700; font-size:.9rem; }
+  .nav__cta:hover { background:var(--brand-2); }
+  .hero { padding:4.2rem 0 3rem; background:
+      radial-gradient(60rem 25rem at 80% -10%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--soft), var(--bg)); }
+  .badge { display:inline-flex; gap:.45rem; align-items:center; padding:.25rem .6rem; border:1px solid var(--line); border-radius:999px; font-size:.78rem; font-weight:700; color:var(--muted); background:var(--bg); }
+  .badge .dot { width:.45rem; height:.45rem; border-radius:50%; background:var(--ok); }
+  h1 { margin:1rem 0 .8rem; font-size:clamp(2rem, 4.6vw, 3.4rem); line-height:1.05; letter-spacing:-.03em; max-width:20ch; }
+  .hero p.lead { margin:0 0 1.4rem; font-size:1.15rem; color:var(--muted); max-width:46ch; }
+  .cta { display:flex; flex-wrap:wrap; gap:.7rem; }
+  .btn { display:inline-block; padding:.8rem 1.1rem; border-radius:9px; text-decoration:none; font-weight:700; border:1px solid var(--brand); }
+  .btn--p { background:var(--brand); color:var(--bg); }
+  .btn--p:hover { background:var(--brand-2); }
+  .btn--g { color:var(--ink); border-color:var(--line); }
+  .btn--g:hover { background:var(--soft); }
+  .fine { margin:1rem 0 0; font-size:.82rem; color:var(--muted); }
+  .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:2.2rem; }
+  .metric { background:var(--bg); padding:1rem; text-align:center; }
+  .metric b { display:block; font-size:1.5rem; line-height:1; }
+  .metric span { font-size:.78rem; color:var(--muted); }
+  section { padding:3.6rem 0; }
+  .kicker { margin:0 0 .4rem; font-size:.78rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--brand); }
+  h2 { margin:0 0 .6rem; font-size:clamp(1.5rem, 2.6vw, 2rem); line-height:1.15; letter-spacing:-.02em; }
+  .sub { margin:0 0 1.6rem; color:var(--muted); max-width:60ch; }
+  .cols { display:grid; gap:1rem; grid-template-columns:1fr; }
+  @media (min-width:760px) { .cols { grid-template-columns:1fr 1fr; } .cols--3 { grid-template-columns:repeat(3,1fr); } }
+  .card { border:1px solid var(--line); border-radius:12px; padding:1.1rem 1.2rem; background:var(--soft); }
+  .card h3 { margin:0 0 .4rem; font-size:1rem; }
+  .card p, .card li { color:var(--muted); font-size:.94rem; }
+  .card ul { margin:.4rem 0 0; padding-left:1.1rem; }
+  .step { display:flex; gap:.9rem; align-items:flex-start; }
+  .step__n { flex:0 0 auto; width:2rem; height:2rem; border-radius:50%; display:grid; place-items:center; background:var(--brand); color:var(--bg); font-weight:800; }
+  .checklist { list-style:none; margin:0; padding:0; display:grid; gap:.55rem; }
+  .checklist li { padding-left:1.6rem; position:relative; color:var(--muted); }
+  .checklist li::before { content:"✓"; position:absolute; left:0; color:var(--ok); font-weight:800; }
+  .panel { border:1px solid var(--line); border-radius:14px; padding:1.3rem; background:var(--soft); }
+  details.sites { border:1px solid var(--line); border-radius:12px; background:var(--soft); }
+  details.sites > summary { cursor:pointer; padding:1rem 1.2rem; font-weight:700; }
+  .medios { display:grid; gap:1.4rem 2rem; grid-template-columns:1fr; padding:0 1.2rem 1.2rem; }
+  @media (min-width:640px) { .medios { grid-template-columns:1fr 1fr; } }
+  @media (min-width:980px) { .medios { grid-template-columns:repeat(3,1fr); } }
+  .medios h3 { margin:0 0 .35rem; font-size:.9rem; }
+  .medios ul { margin:0; padding:0; list-style:none; }
+  .medios li { display:flex; gap:.45rem; align-items:baseline; padding:.1rem 0; font-size:.88rem; }
+  .medios .tag { margin-left:auto; color:var(--muted); font-size:.74rem; white-space:nowrap; }
+  .punto { width:.45rem; height:.45rem; border-radius:50%; flex:0 0 auto; background:var(--muted); }
+  .punto--muro { background:var(--ok); }
+  .legend { display:flex; gap:1rem; padding:0 1.2rem 1.2rem; font-size:.78rem; color:var(--muted); }
+  .faq { display:grid; gap:.6rem; }
+  .faq details { border:1px solid var(--line); border-radius:10px; padding:.8rem 1rem; background:var(--bg); }
+  .faq summary { cursor:pointer; font-weight:700; }
+  .faq p { margin:.6rem 0 0; color:var(--muted); font-size:.94rem; }
+  .final { text-align:center; border-top:1px solid var(--line); }
+  .final h2 { max-width:24ch; margin-inline:auto; }
+  .hash { display:block; padding:.7rem .9rem; border:1px dashed var(--line); border-radius:8px; background:var(--soft); font-family:ui-monospace,Menlo,monospace; font-size:.78rem; word-break:break-all; }
+  pre { overflow-x:auto; padding:.8rem; border:1px solid var(--line); border-radius:8px; background:var(--soft); font-size:.84rem; }
+  code { font-family:ui-monospace,Menlo,monospace; font-size:.88em; }
+  footer { padding:2rem 0 3rem; border-top:1px solid var(--line); color:var(--muted); font-size:.88rem; }
+  :focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav__in">
+    <img class="nav__icon" src="icono.png" alt="" width="28" height="28">
+    <span class="nav__name">Desbloqueo de prensa</span>
+    <a class="nav__cta" href="#descarga">Descargar</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="badge"><span class="dot"></span> 64 diarios · Chrome · sin cuenta</span>
+    <h1>La noticia entera, no el primer párrafo.</h1>
+    <p class="lead">Abre completos los artículos que los diarios te cortan con una caja de suscripción. Sin registro, sin pagos y sin enviar nada a ningún servidor.</p>
+    <div class="cta">
+      <a class="btn btn--p" href="#descarga">Descargar para Chrome</a>
+      <a class="btn btn--g" href="#como">Cómo funciona</a>
+    </div>
+    <p class="fine">Versión 1.7.0 · 204 KB · hash SHA-256 publicado · instalación manual de un minuto</p>
+
+    <div class="metrics">
+      <div class="metric"><b>64</b><span>cabeceras</span></div>
+      <div class="metric"><b>0</b><span>cuentas</span></div>
+      <div class="metric"><b>0</b><span>telemetría</span></div>
+      <div class="metric"><b>1</b><span>permiso externo</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap">
+      <p class="kicker">El problema</p>
+      <h2>El muro casi nunca esconde el texto. Solo lo tapa.</h2>
+      <p class="sub">Muchos medios entregan el artículo completo en el HTML y lo recortan con CSS, o lo publican en su versión AMP. La caja de pago es una capa encima de algo que ya está ahí.</p>
+      <div class="cols">
+        <div class="card">
+          <h3>Lo que hace la extensión</h3>
+          <ul>
+            <li>Devuelve el cuerpo completo a su sitio.</li>
+            <li>Retira la caja, el degradado y el recorte.</li>
+            <li>Recupera el texto desde AMP o el JSON-LD del medio.</li>
+            <li>Cierra el modal de pago si aparece solo.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Lo que no hace</h3>
+          <ul>
+            <li>No inicia sesión ni falsifica tu cookie de suscriptor.</li>
+            <li>No paga ni salta el registro del medio.</li>
+            <li>No quita publicidad.</li>
+            <li>No copia el artículo a ningún servicio.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="como" style="background:var(--soft)">
+    <div class="wrap">
+      <p class="kicker">En la práctica</p>
+      <h2>Tres pasos. Cero configuración.</h2>
+      <p class="sub">No hay que activar nada por artículo: la extensión decide si hay algo que restituir y lo indica en el panel.</p>
+      <div class="cols cols--3">
+        <div class="step"><span class="step__n">1</span><div><h3>Abre la noticia</h3><p class="sub">En cualquiera de los 64 medios, desde Chrome de escritorio.</p></div></div>
+        <div class="step"><span class="step__n">2</span><div><h3>La extensión busca el texto</h3><p class="sub">Usa el HTML, el AMP o el JSON-LD del propio medio, en ese orden.</p></div></div>
+        <div class="step"><span class="step__n">3</span><div><h3>Lee sin cortes</h3><p class="sub">El panel muestra «Desbloqueado» y cuántos párrafos ha recuperado.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="kicker">El panel</p>
+      <h2>Control sin ruido.</h2>
+      <p class="sub">El icono abre un panel con el estado real de la página, el interruptor por dominio, el contador de hoy y el total, y la lista de medios con buscador.</p>
+      <div class="panel">
+        <ul class="checklist">
+          <li>Estado honesto: desbloqueado, sin muro, sin artículo o no cubierto.</li>
+          <li>Interruptor para desactivarla solo en ese dominio, con opción de deshacer.</li>
+          <li>Recarga sin perder la posición de scroll.</li>
+          <li>Contador local con reinicio y confirmación.</li>
+          <li>Tema claro y oscuro, foco visible y texto ampliable.</li>
+          <li>Botón para copiar un informe con la URL si algo falla.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="kicker">Cobertura</p>
+      <h2>64 cabeceras, y subiendo.</h2>
+      <p class="sub">Generalistas, regionales, deportes, economía, magazines y divulgación. El punto verde indica que la extensión restituye el contenido; el gris, que ya se lee completo y solo se mantiene el interruptor.</p>
+      <details class="sites">
+        <summary>Ver los 64 medios</summary>
+        <div class="medios"><section><h3>Generalistas (24)</h3><ul><li><span class="punto punto--muro" aria-hidden="true"></span><span>El Confidencial</span><span class="tag">con muro</span></li><li><span class="punto " aria-hidden="true"></span><span>El Debate</span><span class="tag">abierto</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Eldiario.es</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>EL ESPAÑOL</span><span class="tag">con muro</span></li><li><span class="punto " aria-hidden="true"></span><span>El HuffPost</span><span class="tag">abierto</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>El Mundo</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>El País</span><span class="tag">con muro</span></li><li><span class="punto " aria-hidden="true"></span><span>La Razón</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Libertad Digital</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Ok Diario</span><span class="tag">abierto</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Público</span><span class="tag">con muro</span></li><li><span class="punto " aria-hidden="true"></span><span>The Objective</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Vozpópuli</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>El Independiente</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>InfoLibre</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>CTXT</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>El Plural</span><span class="tag">abierto</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>La Vanguardia</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>El Periódico</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>ABC</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Invertia</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>El Cultural</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Metrópoli Abierta</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Crónica Global</span><span class="tag">con muro</span></li></ul></section><section><h3>Regionales (14)</h3><ul><li><span class="punto punto--muro" aria-hidden="true"></span><span>El Correo</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>El Diario Vasco</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Sur</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Ideal</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Hoy</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>El Norte de Castilla</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>La Verdad</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>La Nueva España</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Faro de Vigo</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>La Opinión de Málaga</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>La Provincia</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Información</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Levante-EMV</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>La Opinión de Murcia</span><span class="tag">con muro</span></li></ul></section><section><h3>Deportes (6)</h3><ul><li><span class="punto punto--muro" aria-hidden="true"></span><span>As</span><span class="tag">con muro</span></li><li><span class="punto " aria-hidden="true"></span><span>Marca</span><span class="tag">abierto</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Mundo Deportivo</span><span class="tag">con muro</span></li><li><span class="punto " aria-hidden="true"></span><span>Relevo</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Sport</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Estadio Deportivo</span><span class="tag">abierto</span></li></ul></section><section><h3>Economía (3)</h3><ul><li><span class="punto punto--muro" aria-hidden="true"></span><span>Cinco Días</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>El Economista</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Expansión</span><span class="tag">con muro</span></li></ul></section><section><h3>Magazines (8)</h3><ul><li><span class="punto punto--muro" aria-hidden="true"></span><span>¡Hola!</span><span class="tag">con muro</span></li><li><span class="punto " aria-hidden="true"></span><span>Semana</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Lecturas</span><span class="tag">abierto</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Telva</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Vogue</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>GQ</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Vanity Fair</span><span class="tag">con muro</span></li><li><span class="punto punto--muro" aria-hidden="true"></span><span>Harper's Bazaar</span><span class="tag">con muro</span></li></ul></section><section><h3>Divulgación (9)</h3><ul><li><span class="punto punto--muro" aria-hidden="true"></span><span>National Geographic</span><span class="tag">con muro</span></li><li><span class="punto " aria-hidden="true"></span><span>Muy Interesante</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Computer Hoy</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Xataka</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Directo al Paladar</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Vitónica</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Jot Down</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Letras Libres</span><span class="tag">abierto</span></li><li><span class="punto " aria-hidden="true"></span><span>Zenda</span><span class="tag">abierto</span></li></ul></section></div>
+        <div class="legend"><span><span class="punto punto--muro"></span> con muro</span><span><span class="punto"></span> abierto</span></div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="kicker">Privacidad</p>
+      <h2>Nada sale de tu navegador.</h2>
+      <p class="sub">No hay analítica, ni cookies propias, ni servidores del proyecto. La única petición externa es la versión AMP del artículo, al dominio del medio.</p>
+      <div class="cols">
+        <div class="card">
+          <h3>Qué se guarda</h3>
+          <ul>
+            <li>El contador y las URL contadas, en local.</li>
+            <li>Los dominios que desactives.</li>
+            <li>Nada más.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Qué permisos pide</h3>
+          <ul>
+            <li><code>storage</code> para el contador y las preferencias.</li>
+            <li><code>tabs</code> para leer la pestaña y recargarla.</li>
+            <li><code>amp.elmundo.es</code> para pedir su AMP sin CORS.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="descarga" style="background:var(--soft)">
+    <div class="wrap">
+      <p class="kicker">Instalación</p>
+      <h2>Descarga y carga la carpeta.</h2>
+      <p class="sub">Chrome no firma esta extensión, así que se instala en modo desarrollador. Se hace una vez.</p>
+      <p><a class="btn btn--p" href="descargas/desbloqueo-prensa-1.7.0.zip">Descargar el zip (204 KB)</a>
+         <a class="btn btn--g" href="descargas/desbloqueo-prensa-1.7.0.zip.sha256">Hash SHA-256</a></p>
+      <p class="fine">Comprueba el archivo antes de abrirlo. El hash debe ser exactamente:</p>
+      <span class="hash">3e5908d6baaa3a305e8487695baa4bfd16676b012183759b9d4035adfd5705f8</span>
+      <pre>shasum -a 256 desbloqueo-prensa-1.7.0.zip</pre>
+      <ol>
+        <li>Descomprime el zip en una carpeta estable, por ejemplo <code>Documentos/desbloqueo-prensa</code>.</li>
+        <li>Abre <code>chrome://extensions/</code> y activa el <strong>modo de desarrollador</strong>.</li>
+        <li>Pulsa <strong>Cargar descomprimida</strong> y elige la carpeta con <code>manifest.json</code>.</li>
+        <li>Fija el icono con el botón de pieza de la barra.</li>
+        <li>Si Chrome avisa al reiniciar, pulsa <strong>Mantener</strong>.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap faq">
+      <p class="kicker">Dudas</p>
+      <h2>Lo que suele preguntarse.</h2>
+      <details><summary>¿Funciona en el móvil?</summary><p>No. Chrome para Android e iOS no carga extensiones descomprimidas. En escritorio sí.</p></details>
+      <details><summary>¿Es lo mismo que una suscripción?</summary><p>No. Muestra lo que la página ya entrega. Si un medio sirve solo un párrafo y no publica AMP ni JSON-LD, no hay nada que recuperar.</p></details>
+      <details><summary>¿Por qué pide permisos de pestañas?</summary><p>Para saber en qué dominio estás y poder recargar desde el panel. No lee el historial ni otras pestañas.</p></details>
+      <details><summary>¿Se actualiza sola?</summary><p>No está en la Chrome Web Store, así que las actualizaciones son manuales: descarga la versión nueva, sobrescribe la carpeta y pulsa Recargar en <code>chrome://extensions/</code>.</p></details>
+      <details><summary>Un artículo sigue cortado, ¿qué hago?</summary><p>Abre el panel, copia el informe y revisa que el dominio esté en la lista. Si persiste, el medio habrá cambiado su muro.</p></details>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <h2>Que el muro no te corte la lectura.</h2>
+      <p class="sub" style="margin-inline:auto">64 diarios, un minuto de instalación y nada que registrar.</p>
+      <p><a class="btn btn--p" href="#descarga">Descargar para Chrome</a></p>
+      <p class="fine">Versión 1.7.0 · Chrome 105 o superior</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>El texto y las imágenes son de cada medio. Extensión sin ánimo de lucro y sin recogida de datos.</p>
+    <p>Versión 1.7.0</p>
+  </div>
+</footer>
+
+</body>
+</html>

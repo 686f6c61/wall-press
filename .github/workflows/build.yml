@@ -1,0 +1,73 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validar manifiesto y sintaxis
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('manifest.json'))"
+          for f in src/*.js; do node --check "$f"; done
+
+  pack:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Empaquetar con fechas neutras
+        run: node tools/pack-anon.js
+      - name: Publicar artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: desbloqueo-prensa
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+      - name: Actualizar landing y hash
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          python3 - <<'PY'
+          import glob, hashlib, os, re
+          z = glob.glob('dist/*.zip')[0]
+          name = os.path.basename(z)
+          data = open(z, 'rb').read()
+          h = hashlib.sha256(data).hexdigest()
+          os.makedirs('docs/descargas', exist_ok=True)
+          for f in glob.glob('docs/descargas/*'):
+              os.remove(f)
+          open(f'docs/descargas/{name}', 'wb').write(data)
+          open(f'docs/descargas/{name}.sha256', 'w').write(f'{h}  {name}\n')
+          path = 'docs/index.html'
+          page = open(path).read()
+          page = re.sub(r'(<span class="hash">)[0-9a-f]{64}', r'\g<1>' + h, page)
+          page = re.sub(r'\d+ KB', f'{len(data) // 1024} KB', page)
+          open(path, 'w').write(page)
+          PY
+          git config user.name "686f6c61"
+          git config user.email "686f6c61@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || git commit -m "build: actualizar artefacto y hash [skip ci]"
+          git push
+      - name: Crear release en etiquetas
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --generate-notes

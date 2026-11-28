@@ -1,0 +1,235 @@
+{
+  "manifest_version": 3,
+  "name": "Desbloqueo de prensa",
+  "short_name": "Desbloqueo",
+  "version": "1.7.0",
+  "minimum_chrome_version": "105",
+  "description": "Muestra los artículos completos de los principales diarios españoles sin el muro de pago.",
+  "author": "Anónimo",
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_title": "Desbloqueo de prensa",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://elespanol.com/*",
+        "*://*.elespanol.com/*",
+        "*://invertia.com/*",
+        "*://*.invertia.com/*",
+        "*://elcultural.com/*",
+        "*://*.elcultural.com/*",
+        "*://metropoliabierta.com/*",
+        "*://*.metropoliabierta.com/*",
+        "*://cronicaglobal.com/*",
+        "*://*.cronicaglobal.com/*"
+      ],
+      "js": [
+        "src/scroll.js",
+        "src/elespanol.js"
+      ],
+      "css": [
+        "src/elespanol.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://abc.es/*",
+        "*://*.abc.es/*",
+        "*://elcorreo.com/*",
+        "*://*.elcorreo.com/*",
+        "*://diariovasco.com/*",
+        "*://*.diariovasco.com/*",
+        "*://diariosur.es/*",
+        "*://*.diariosur.es/*",
+        "*://ideal.es/*",
+        "*://*.ideal.es/*",
+        "*://hoy.es/*",
+        "*://*.hoy.es/*",
+        "*://elnortedecastilla.es/*",
+        "*://*.elnortedecastilla.es/*",
+        "*://laverdad.es/*",
+        "*://*.laverdad.es/*"
+      ],
+      "js": [
+        "src/scroll.js",
+        "src/vocento.js"
+      ],
+      "css": [
+        "src/vocento.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://elmundo.es/*",
+        "*://*.elmundo.es/*",
+        "*://expansion.com/*",
+        "*://*.expansion.com/*",
+        "*://telva.com/*",
+        "*://*.telva.com/*"
+      ],
+      "js": [
+        "src/scroll.js",
+        "src/elmundo.js"
+      ],
+      "css": [
+        "src/elmundo.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://elconfidencial.com/*",
+        "*://*.elconfidencial.com/*"
+      ],
+      "js": [
+        "src/scroll.js",
+        "src/elconfidencial.js"
+      ],
+      "css": [
+        "src/elconfidencial.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://eldebate.com/*",
+        "*://*.eldebate.com/*",
+        "*://eldiario.es/*",
+        "*://*.eldiario.es/*",
+        "*://huffingtonpost.es/*",
+        "*://*.huffingtonpost.es/*",
+        "*://larazon.es/*",
+        "*://*.larazon.es/*",
+        "*://libertaddigital.com/*",
+        "*://*.libertaddigital.com/*",
+        "*://okdiario.com/*",
+        "*://*.okdiario.com/*",
+        "*://publico.es/*",
+        "*://*.publico.es/*",
+        "*://theobjective.com/*",
+        "*://*.theobjective.com/*",
+        "*://vozpopuli.com/*",
+        "*://*.vozpopuli.com/*",
+        "*://marca.com/*",
+        "*://*.marca.com/*",
+        "*://relevo.com/*",
+        "*://*.relevo.com/*",
+        "*://sport.es/*",
+        "*://*.sport.es/*",
+        "*://elindependiente.com/*",
+        "*://*.elindependiente.com/*",
+        "*://infolibre.es/*",
+        "*://*.infolibre.es/*",
+        "*://ctxt.es/*",
+        "*://*.ctxt.es/*",
+        "*://elplural.com/*",
+        "*://*.elplural.com/*",
+        "*://semana.es/*",
+        "*://*.semana.es/*",
+        "*://lecturas.com/*",
+        "*://*.lecturas.com/*",
+        "*://muyinteresante.es/*",
+        "*://*.muyinteresante.es/*",
+        "*://computerhoy.20minutos.es/*",
+        "*://*.computerhoy.20minutos.es/*",
+        "*://xataka.com/*",
+        "*://*.xataka.com/*",
+        "*://directoalpaladar.com/*",
+        "*://*.directoalpaladar.com/*",
+        "*://vitonica.com/*",
+        "*://*.vitonica.com/*",
+        "*://jotdown.es/*",
+        "*://*.jotdown.es/*",
+        "*://letraslibres.com/*",
+        "*://*.letraslibres.com/*",
+        "*://zendalibros.com/*",
+        "*://*.zendalibros.com/*",
+        "*://estadiodeportivo.com/*",
+        "*://*.estadiodeportivo.com/*"
+      ],
+      "js": [
+        "src/scroll.js",
+        "src/generic.js"
+      ],
+      "css": [
+        "src/generic.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://elpais.com/*",
+        "*://*.elpais.com/*",
+        "*://as.com/*",
+        "*://*.as.com/*",
+        "*://mundodeportivo.com/*",
+        "*://*.mundodeportivo.com/*",
+        "*://eleconomista.es/*",
+        "*://*.eleconomista.es/*",
+        "*://lavanguardia.com/*",
+        "*://*.lavanguardia.com/*",
+        "*://elperiodico.com/*",
+        "*://*.elperiodico.com/*",
+        "*://lne.es/*",
+        "*://*.lne.es/*",
+        "*://farodevigo.es/*",
+        "*://*.farodevigo.es/*",
+        "*://laopiniondemalaga.es/*",
+        "*://*.laopiniondemalaga.es/*",
+        "*://laprovincia.es/*",
+        "*://*.laprovincia.es/*",
+        "*://informacion.es/*",
+        "*://*.informacion.es/*",
+        "*://levante-emv.com/*",
+        "*://*.levante-emv.com/*",
+        "*://laopiniondemurcia.es/*",
+        "*://*.laopiniondemurcia.es/*",
+        "*://vogue.es/*",
+        "*://*.vogue.es/*",
+        "*://revistagq.com/*",
+        "*://*.revistagq.com/*",
+        "*://vanityfair.es/*",
+        "*://*.vanityfair.es/*",
+        "*://harpersbazaar.es/*",
+        "*://*.harpersbazaar.es/*",
+        "*://hola.com/*",
+        "*://*.hola.com/*",
+        "*://nationalgeographic.com.es/*",
+        "*://*.nationalgeographic.com.es/*"
+      ],
+      "js": [
+        "src/scroll.js",
+        "src/elpais.js"
+      ],
+      "css": [
+        "src/elpais.css"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "host_permissions": [
+    "*://amp.elmundo.es/*"
+  ]
+}

@@ -171,6 +171,20 @@
         box.setAttribute('data-ee-hidden', '1');
       });
 
+    // Ofertas de Piano dentro del cuerpo (El Periódico y cabeceras del grupo):
+    // el iframe y su envoltorio vacío. Se acota al cuerpo para no tocar el login.
+    body.querySelectorAll(
+      '.tp-container-inner, [class*="tp-container"], .subscribeHideForDisplay'
+    ).forEach((box) => {
+      if (isVisible(box)) paywallSeen = true;
+      box.setAttribute('data-ee-hidden', '1');
+      const wrapper = box.parentElement;
+      if (wrapper && wrapper !== body && !wrapper.className &&
+        wrapper.children.length <= 1) {
+        wrapper.setAttribute('data-ee-hidden', '1');
+      }
+    });
+
     if (restored && body.querySelectorAll('p').length <= 2) restored = false;
     if (!restored && restoreBody(body)) {
       restored = true;

@@ -78,7 +78,7 @@ Store. Son unos minutos y solo hay que hacerlo una vez.
 
 - Usa Google Chrome de escritorio. En Android o iOS no se pueden cargar
   extensiones descomprimidas.
-- Descarga el archivo `dist/desbloqueo-prensa-1.7.4.zip` del proyecto.
+- Descarga el archivo `dist/desbloqueo-prensa-1.7.5.zip` del proyecto.
 - Elige una carpeta estable, por ejemplo `~/Documentos/desbloqueo-prensa`.
   Chrome guarda la ruta: si luego mueves o borras la carpeta, la extensión deja
   de cargarse.

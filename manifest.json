@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Desbloqueo de prensa",
   "short_name": "Desbloqueo",
-  "version": "1.7.4",
+  "version": "1.7.5",
   "minimum_chrome_version": "105",
   "description": "Muestra los artículos completos de los principales diarios españoles sin el muro de pago.",
   "author": "Anónimo",

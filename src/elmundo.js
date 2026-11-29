@@ -240,7 +240,7 @@
     if (fetching || fetched || Date.now() < retryAt) return;
 
     const article = document.querySelector('article');
-    const body = article?.querySelector('.ue-article__body, .ue-c-article__body');
+    const body = article?.querySelector('.ue-article__body, .ue-c-article__body') || article;
     if (!article || !body) return;
 
     const ampUrl = document.querySelector('link[rel="amphtml"]')?.href;
@@ -305,20 +305,26 @@
   };
 
   /** Número de párrafos dentro del cuerpo del artículo. */
-  const countParagraphs = (article) => article.querySelectorAll('.ue-c-article__body p').length;
+  const countParagraphs = (article) => article.querySelectorAll('p').length;
 
   /** Desbloquea el artículo y pide el cuerpo cuando hace falta. */
   const unlock = () => {
     if (!enabled || !document.body) return;
 
     const article = document.querySelector('article');
-    const body = article?.querySelector('.ue-c-article__body');
-    if (!article || !body) {
+    if (!article) {
       reportIdle();
       return;
     }
 
+    // Plantillas de opinión: el muro oculta fragmentos con `.hidden-content`.
+    article.querySelectorAll('p .hidden-content').forEach((el) => {
+      el.classList.remove('hidden-content');
+      paywallSeen = true;
+    });
+
     hideBand();
+    hideWallBoxes(article);
     document.documentElement.dataset.eeUnlocker = 'on';
 
     if (countParagraphs(article) <= 3) fetchFullBody();

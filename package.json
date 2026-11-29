@@ -1,6 +1,6 @@
 {
   "name": "desbloqueo-prensa",
-  "version": "1.7.3",
+  "version": "1.7.4",
   "private": true,
   "description": "Extensión de Chrome que muestra los artículos completos de EL ESPAÑOL sin el muro de pago.",
   "scripts": {
@@ -9,7 +9,7 @@
     "inspect": "node tools/inspect.js",
     "icons": "node tools/make-icons.js",
     "setup-browser": "npx --yes @puppeteer/browsers install chrome --path \"$PWD/.browsers\"",
-    "pack": "node tools/pack-anon.js",
+    "pack": "python3 tools/pack-anon.py",
     "verify-elmundo": "node tools/verify-elmundo.js",
     "detect-elmundo": "node tools/detect-elmundo.js",
     "verify-elconfidencial": "node tools/verify-elconfidencial.js",
